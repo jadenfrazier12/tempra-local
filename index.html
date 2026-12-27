@@ -1,0 +1,885 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AutoApply Local — AI Career Copilot</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen font-sans antialiased">
+  <div class="flex min-h-screen">
+    <!-- Tempra-Style Left Sidebar -->
+    <aside class="w-64 shrink-0 border-r border-slate-800/80 bg-slate-900/70 flex flex-col justify-between sticky top-0 h-screen">
+      <div class="p-5 space-y-6">
+        <div class="flex items-center gap-3">
+          <div class="h-9 w-9 rounded-xl bg-gradient-to-br from-indigo-500 to-violet-600 flex items-center justify-center font-bold text-white shadow-lg shadow-indigo-500/20">
+            A
+          </div>
+          <div>
+            <div class="font-semibold text-sm tracking-tight text-white">AutoApply Local</div>
+            <div class="text-[11px] text-slate-400">Free Local AI Copilot</div>
+          </div>
+        </div>
+
+        <nav class="space-y-1">
+          <button onclick="switchTab('jobs')" id="nav-jobs"
+            class="nav-item w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-medium bg-indigo-600 text-white transition">
+            <span>Jobs & Internships</span>
+            <span id="badge-feed" class="text-[11px] px-2 py-0.5 rounded-full bg-white/15">0</span>
+          </button>
+          <button onclick="switchTab('quick')" id="nav-quick"
+            class="nav-item w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-300 hover:bg-slate-800/70 transition">
+            <span>Paste-a-Link Apply</span>
+          </button>
+          <button onclick="switchTab('applications')" id="nav-applications"
+            class="nav-item w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-300 hover:bg-slate-800/70 transition">
+            <span>Applications</span>
+            <span id="badge-apps" class="text-[11px] px-2 py-0.5 rounded-full bg-slate-800 text-slate-300">0</span>
+          </button>
+          <button onclick="switchTab('profile')" id="nav-profile"
+            class="nav-item w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-300 hover:bg-slate-800/70 transition">
+            <span>Profile & 2FA</span>
+          </button>
+        </nav>
+
+        <!-- Quick Stats -->
+        <div class="rounded-xl border border-slate-800 bg-slate-950/60 p-3.5 space-y-2">
+          <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Pipeline Summary</div>
+          <div class="grid grid-cols-2 gap-2 text-center">
+            <div class="rounded-lg bg-slate-900 p-2 border border-slate-800/80">
+              <div id="stat-review" class="text-base font-bold text-amber-300">0</div>
+              <div class="text-[11px] text-slate-400">Needs Review</div>
+            </div>
+            <div class="rounded-lg bg-slate-900 p-2 border border-slate-800/80">
+              <div id="stat-applied" class="text-base font-bold text-emerald-400">0</div>
+              <div class="text-[11px] text-slate-400">Applied</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Bottom Agent Status Card -->
+      <div class="p-4 border-t border-slate-800/80 space-y-2.5">
+        <div class="flex items-center justify-between">
+          <span class="text-xs text-slate-400">Engine Status</span>
+          <span id="sidebar-pill" class="px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-slate-800 text-slate-300">Idle</span>
+        </div>
+        <button id="sidebar-stop-btn" onclick="stopAgentRun()" disabled
+          class="w-full py-2 rounded-xl bg-rose-600/20 border border-rose-500/40 text-rose-300 hover:bg-rose-600 hover:text-white text-xs font-semibold transition disabled:opacity-35 disabled:pointer-events-none">
+          Stop Running Agent
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <div class="flex-1 min-w-0">
+      <main class="max-w-5xl mx-auto px-6 py-7 space-y-6">
+        <!-- Setup Alert Banner -->
+        <div id="setup-banner" class="hidden rounded-2xl border border-amber-500/40 bg-amber-950/40 p-4 flex items-center justify-between gap-4">
+          <div class="text-sm text-amber-200">
+            <strong>Complete Your Profile First:</strong> Add your free Gemini API key and upload your PDF resume before running applications.
+          </div>
+          <button onclick="switchTab('profile')" class="shrink-0 px-3.5 py-2 rounded-xl bg-amber-500 text-slate-950 font-semibold text-xs hover:bg-amber-400">
+            Open Profile →
+          </button>
+        </div>
+
+        <!-- VIEW 1: SELECTABLE JOBS & INTERNSHIPS BOARD -->
+        <section id="view-jobs" class="space-y-5">
+          <div class="flex flex-wrap items-center justify-between gap-4">
+            <div>
+              <h1 class="text-xl font-bold text-white">Internships & Entry-Level Jobs</h1>
+              <p class="text-sm text-slate-400">Select roles to queue or auto-fill, or add custom company links for you and your friends.</p>
+            </div>
+            <button onclick="toggleAddFeedForm()" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-xs font-semibold text-white">
+              + Add Job to Board
+            </button>
+          </div>
+
+          <!-- Add Job Drawer -->
+          <div id="add-feed-drawer" class="hidden rounded-2xl border border-slate-800 bg-slate-900 p-5 space-y-3">
+            <div class="text-sm font-semibold text-white">Add Role to Board</div>
+            <div class="grid md:grid-cols-3 gap-3">
+              <input id="f-company" placeholder="Company (e.g., Lockheed Martin)" class="rounded-xl bg-slate-950 border border-slate-700 px-3.5 py-2 text-sm" />
+              <input id="f-title" placeholder="Role Title (e.g., Cybersecurity Intern)" class="rounded-xl bg-slate-950 border border-slate-700 px-3.5 py-2 text-sm" />
+              <select id="f-category" class="rounded-xl bg-slate-950 border border-slate-700 px-3.5 py-2 text-sm">
+                <option value="Software Engineering">Software Engineering</option>
+                <option value="Cybersecurity">Cybersecurity</option>
+                <option value="Data & AI">Data & AI</option>
+                <option value="IT & Systems">IT & Systems</option>
+              </select>
+              <input id="f-location" placeholder="Location (e.g., Huntsville, AL / Hybrid)" class="rounded-xl bg-slate-950 border border-slate-700 px-3.5 py-2 text-sm" />
+              <input id="f-url" placeholder="Application URL (https://...)" class="md:col-span-2 rounded-xl bg-slate-950 border border-slate-700 px-3.5 py-2 text-sm" />
+            </div>
+            <textarea id="f-desc" rows="2" placeholder="Optional role summary or key requirements..." class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3.5 py-2 text-sm"></textarea>
+            <div class="flex gap-2">
+              <button onclick="saveFeedItem()" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-xs font-semibold">Save to Board</button>
+              <button onclick="toggleAddFeedForm()" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs">Cancel</button>
+            </div>
+          </div>
+
+          <!-- Search & Category Filters -->
+          <div class="rounded-2xl border border-slate-800 bg-slate-900 p-4 space-y-3">
+            <div class="flex flex-wrap items-center gap-3">
+              <input id="feed-search" oninput="renderFeed()" type="text" placeholder="Search company, role, or location..."
+                class="flex-1 min-w-[220px] rounded-xl bg-slate-950 border border-slate-700 px-3.5 py-2 text-sm focus:border-indigo-500 focus:outline-none" />
+              <div class="flex flex-wrap gap-1.5" id="category-pills">
+                <button onclick="setFeedCategory('All')" class="cat-pill px-3 py-1.5 rounded-lg text-xs font-medium bg-indigo-600 text-white">All</button>
+                <button onclick="setFeedCategory('Software Engineering')" class="cat-pill px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-800 text-slate-300">Software Engineering</button>
+                <button onclick="setFeedCategory('Cybersecurity')" class="cat-pill px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-800 text-slate-300">Cybersecurity</button>
+                <button onclick="setFeedCategory('Data & AI')" class="cat-pill px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-800 text-slate-300">Data & AI</button>
+                <button onclick="setFeedCategory('IT & Systems')" class="cat-pill px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-800 text-slate-300">IT & Systems</button>
+              </div>
+            </div>
+
+            <!-- Bulk Selection Bar -->
+            <div class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-800/80">
+              <label class="flex items-center gap-2 text-xs text-slate-300 cursor-pointer">
+                <input id="select-all-feed" type="checkbox" onchange="toggleSelectAllFeed(this.checked)" class="rounded border-slate-600 bg-slate-950 text-indigo-600" />
+                <span>Select all visible (<span id="selected-feed-count">0</span> selected)</span>
+              </label>
+              <div class="flex flex-wrap gap-2">
+                <button onclick="queueSelectedFeed(false)" class="px-3.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-medium text-slate-200">
+                  Add Selected to Tracker
+                </button>
+                <button onclick="queueSelectedFeed(true)" class="px-3.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-xs font-semibold text-white">
+                  Auto-Fill Selected (Review Mode)
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Jobs Cards List -->
+          <div id="feed-list" class="space-y-3"></div>
+        </section>
+
+        <!-- VIEW 2: PASTE-A-LINK APPLY -->
+        <section id="view-quick" class="hidden space-y-5">
+          <div>
+            <h1 class="text-xl font-bold text-white">Paste-a-Link Apply</h1>
+            <p class="text-sm text-slate-400">Paste any Greenhouse, Lever, Ashby, or Workday application URL to score fit, draft a cover letter, and autofill.</p>
+          </div>
+
+          <div class="rounded-2xl border border-slate-800 bg-slate-900 p-6 space-y-4">
+            <div>
+              <label class="block text-xs font-medium text-slate-300 mb-1.5">Job Application URL *</label>
+              <input id="quick-url" type="url" placeholder="https://job-boards.greenhouse.io/company/jobs/12345"
+                class="w-full rounded-xl bg-slate-950 border border-slate-700 px-4 py-2.5 text-sm focus:border-indigo-500 focus:outline-none" />
+            </div>
+
+            <div>
+              <label class="block text-xs font-medium text-slate-300 mb-1.5">Job Description (Optional — improves AI fit score & cover letter)</label>
+              <textarea id="quick-jd" rows="3" placeholder="Paste role responsibilities or qualifications here..."
+                class="w-full rounded-xl bg-slate-950 border border-slate-700 px-4 py-2 text-sm focus:border-indigo-500 focus:outline-none"></textarea>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-6">
+              <label class="flex items-center gap-2 text-sm cursor-pointer">
+                <input id="quick-review" type="checkbox" checked class="rounded border-slate-600 bg-slate-950 text-indigo-600" />
+                <span><strong>Review Before Submit</strong> (Fills form without clicking Submit)</span>
+              </label>
+              <label class="flex items-center gap-2 text-sm cursor-pointer">
+                <input id="quick-tailor" type="checkbox" checked class="rounded border-slate-600 bg-slate-950 text-indigo-600" />
+                <span>Score Fit & Tailor Cover Letter</span>
+              </label>
+            </div>
+
+            <div class="pt-1 flex flex-wrap items-center gap-3">
+              <button id="quick-btn" onclick="runQuickApply()"
+                class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 font-semibold text-sm text-white transition">
+                Launch AI Agent
+              </button>
+              <button id="stop-btn" onclick="stopAgentRun()" disabled
+                class="px-4 py-2.5 rounded-xl bg-rose-600/20 border border-rose-500/40 text-rose-300 hover:bg-rose-600 hover:text-white font-semibold text-sm transition disabled:opacity-35 disabled:pointer-events-none">
+                Stop Agent
+              </button>
+            </div>
+          </div>
+
+          <!-- Manual 2FA Code Bar -->
+          <div class="rounded-2xl border border-slate-800 bg-slate-900/80 p-4 flex flex-wrap items-center justify-between gap-3">
+            <div class="text-xs text-slate-300">
+              <strong>Need to pass an email verification code manually?</strong> Paste the 6-digit code sent to your inbox so the active agent enters it immediately:
+            </div>
+            <div class="flex items-center gap-2">
+              <input id="manual-2fa-input" type="text" maxlength="8" placeholder="e.g. 482910"
+                class="w-32 rounded-xl bg-slate-950 border border-slate-700 px-3 py-1.5 text-sm font-mono text-center" />
+              <button onclick="sendManual2FA()" class="px-3.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-xs font-semibold">
+                Send Code
+              </button>
+            </div>
+          </div>
+
+          <!-- Post-Run Summary & Cover Letter Card -->
+          <div id="quick-result-card" class="hidden rounded-2xl border border-slate-800 bg-slate-900 p-6 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <h3 id="quick-res-title" class="font-semibold text-base text-white">Application Summary</h3>
+              <div class="flex items-center gap-2">
+                <span id="quick-res-status" class="px-3 py-1 rounded-full text-xs font-semibold bg-amber-500/20 text-amber-300">Needs Review</span>
+                <span id="quick-res-score" class="px-3 py-1 rounded-full text-xs font-bold bg-indigo-500/20 text-indigo-300">Fit: -/10</span>
+              </div>
+            </div>
+            <p id="quick-res-summary" class="text-sm text-slate-300 leading-relaxed"></p>
+            <div class="rounded-xl bg-slate-950 border border-slate-800 p-4 space-y-1">
+              <div class="text-xs font-semibold text-slate-400">Agent Fill Report</div>
+              <p id="quick-res-notes" class="text-xs text-slate-200 whitespace-pre-wrap"></p>
+            </div>
+            <details class="text-sm">
+              <summary class="cursor-pointer text-indigo-400 hover:underline font-medium">View Generated Cover Letter</summary>
+              <pre id="quick-res-cl" class="mt-2 whitespace-pre-wrap rounded-xl bg-slate-950 p-4 text-xs text-slate-300 border border-slate-800"></pre>
+            </details>
+          </div>
+
+          <!-- Collapsible Live Activity Log -->
+          <details open class="rounded-2xl border border-slate-800 bg-slate-900 p-4">
+            <summary class="cursor-pointer text-xs font-semibold text-slate-300 flex items-center justify-between">
+              <span>Live Activity Feed</span>
+              <span onclick="event.preventDefault(); document.getElementById('console-box').textContent=''" class="text-slate-400 hover:text-white">Clear</span>
+            </summary>
+            <pre id="console-box" class="mt-3 h-40 overflow-y-auto rounded-xl bg-slate-950 p-3 text-xs text-emerald-400 font-mono border border-slate-800"></pre>
+          </details>
+        </section>
+
+        <!-- VIEW 3: APPLICATIONS TRACKER -->
+        <section id="view-applications" class="hidden space-y-5">
+          <div class="flex flex-wrap items-center justify-between gap-4">
+            <div>
+              <h1 class="text-xl font-bold text-white">Application Tracker</h1>
+              <p class="text-sm text-slate-400">Manage queued roles, inspect filled summaries, and submit reviewed applications.</p>
+            </div>
+            <div class="flex gap-2">
+              <button onclick="scoreAllQueued()" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-medium">
+                AI Score All Unscored
+              </button>
+            </div>
+          </div>
+
+          <!-- Batch Paste Box -->
+          <div class="rounded-2xl border border-slate-800 bg-slate-900 p-4 space-y-2.5">
+            <div class="text-xs font-semibold text-slate-300">Quick Batch Import (One URL per line)</div>
+            <div class="flex gap-3">
+              <textarea id="batch-urls" rows="2" placeholder="https://jobs.lever.co/company/role-1&#10;https://boards.greenhouse.io/company/jobs/2"
+                class="flex-1 rounded-xl bg-slate-950 border border-slate-700 px-3.5 py-2 text-xs font-mono focus:border-indigo-500 focus:outline-none"></textarea>
+              <button onclick="addBatchUrls()" class="shrink-0 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-xs font-semibold">
+                Add Links
+              </button>
+            </div>
+          </div>
+
+          <div class="rounded-2xl border border-slate-800 bg-slate-900 overflow-hidden">
+            <div class="overflow-x-auto">
+              <table class="w-full text-left text-sm">
+                <thead class="bg-slate-950/90 text-[11px] text-slate-400 uppercase tracking-wider">
+                  <tr>
+                    <th class="px-4 py-3.5">Role & Company</th>
+                    <th class="px-4 py-3.5">Portal</th>
+                    <th class="px-4 py-3.5">Fit</th>
+                    <th class="px-4 py-3.5">Status</th>
+                    <th class="px-4 py-3.5 text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="jobs-tbody" class="divide-y divide-slate-800/80"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- VIEW 4: PROFILE & 2FA SETUP -->
+        <section id="view-profile" class="hidden space-y-5">
+          <div>
+            <h1 class="text-xl font-bold text-white">Profile, Resume & 2FA Setup</h1>
+            <p class="text-sm text-slate-400">Everything stays locally on your PC in <code class="text-indigo-300">data/profile.json</code>.</p>
+          </div>
+
+          <!-- Card 1: AI & Master Resume -->
+          <div class="rounded-2xl border border-slate-800 bg-slate-900 p-6 space-y-4">
+            <h2 class="text-base font-semibold text-white">1. AI Engine & Master Resume</h2>
+            <div class="grid md:grid-cols-2 gap-4">
+              <div>
+                <label class="block text-xs text-slate-300 mb-1">Google Gemini API Key * (<a href="https://aistudio.google.com/apikey" target="_blank" class="text-indigo-400 underline">Get Free Key</a>)</label>
+                <input id="p-api_key" type="password" placeholder="AIzaSy..." class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3.5 py-2 text-sm" />
+              </div>
+              <div>
+                <label class="block text-xs text-slate-300 mb-1">Automation Model</label>
+                <select id="p-model_name" class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3.5 py-2 text-sm">
+                  <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite (High Free Quota — Recommended)</option>
+                  <option value="gemini-3.8-flash">gemini-3.8-flash (20 req/day Free Tier)</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-4 pt-1">
+              <input id="resume-file" type="file" accept=".pdf" class="text-xs text-slate-300 file:mr-3 file:py-2 file:px-4 file:rounded-xl file:border-0 file:bg-indigo-600 file:text-white file:font-semibold hover:file:bg-indigo-500" />
+              <button onclick="uploadResume()" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-medium">Upload PDF</button>
+              <span id="resume-status" class="text-xs text-emerald-400"></span>
+            </div>
+
+            <div>
+              <label class="block text-xs text-slate-300 mb-1">Extracted / Backup Resume Text</label>
+              <textarea id="p-resume_text" rows="4" placeholder="Extracted PDF text appears here automatically—or paste plain text as a backup..."
+                class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3.5 py-2 text-xs text-slate-200 font-mono"></textarea>
+            </div>
+          </div>
+
+          <!-- Card 2: Portal Logins & Automated 2FA -->
+          <div class="rounded-2xl border border-slate-800 bg-slate-900 p-6 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 class="text-base font-semibold text-white">2. Employer Portal Logins & Email 2FA</h2>
+                <p class="text-xs text-slate-400">Allows the agent to log into Workday/portal accounts and auto-fetch 6-digit verification codes from Gmail or Outlook.</p>
+              </div>
+              <button onclick="test2FAConnection()" class="px-3.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-indigo-300">
+                Test Inbox 2FA Connection
+              </button>
+            </div>
+
+            <div class="grid md:grid-cols-2 gap-4">
+              <div>
+                <label class="block text-xs text-slate-300 mb-1">Default Career Portal Password (Workday / Taleo)</label>
+                <input id="p-portal_password" type="password" placeholder="Used when a portal requires account login" class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3.5 py-2 text-sm" />
+              </div>
+              <div>
+                <label class="block text-xs text-slate-300 mb-1">IMAP Email Address (Leave blank to use Applicant Email)</label>
+                <input id="p-imap_email" type="email" placeholder="you@gmail.com or you@outlook.com" class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3.5 py-2 text-sm" />
+              </div>
+              <div>
+                <label class="block text-xs text-slate-300 mb-1">Gmail / Outlook App Password (16-char code)</label>
+                <input id="p-imap_app_password" type="password" placeholder="xxxx xxxx xxxx xxxx" class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3.5 py-2 text-sm" />
+              </div>
+              <div>
+                <label class="block text-xs text-slate-300 mb-1">IMAP Server Host (Auto-detected if blank)</label>
+                <input id="p-imap_host" placeholder="imap.gmail.com or outlook.office365.com" class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3.5 py-2 text-sm" />
+              </div>
+            </div>
+            <p id="twofa-test-result" class="text-xs text-slate-400">
+              Tip for Gmail: Enable 2-Step Verification on your Google Account, then create a 16-character <strong>App Password</strong> under Security → App passwords.
+            </p>
+          </div>
+
+          <!-- Card 3: Applicant Information -->
+          <div class="rounded-2xl border border-slate-800 bg-slate-900 p-6 space-y-4">
+            <h2 class="text-base font-semibold text-white">3. Personal, Education & Work Authorization</h2>
+            <div class="grid md:grid-cols-3 gap-4">
+              <div><label class="block text-xs text-slate-300 mb-1">First Name</label><input id="p-first_name" class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-sm" /></div>
+              <div><label class="block text-xs text-slate-300 mb-1">Last Name</label><input id="p-last_name" class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-sm" /></div>
+              <div><label class="block text-xs text-slate-300 mb-1">Email</label><input id="p-email" type="email" class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-sm" /></div>
+              <div><label class="block text-xs text-slate-300 mb-1">Phone</label><input id="p-phone" class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-sm" /></div>
+              <div><label class="block text-xs text-slate-300 mb-1">Street Address</label><input id="p-address" class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-sm" /></div>
+              <div><label class="block text-xs text-slate-300 mb-1">City</label><input id="p-city" class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-sm" /></div>
+              <div><label class="block text-xs text-slate-300 mb-1">State</label><input id="p-state" class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-sm" /></div>
+              <div><label class="block text-xs text-slate-300 mb-1">Zip Code</label><input id="p-zip_code" class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-sm" /></div>
+              <div><label class="block text-xs text-slate-300 mb-1">Country</label><input id="p-country" class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-sm" /></div>
+              <div><label class="block text-xs text-slate-300 mb-1">LinkedIn URL</label><input id="p-linkedin" class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-sm" /></div>
+              <div><label class="block text-xs text-slate-300 mb-1">GitHub URL</label><input id="p-github" class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-sm" /></div>
+              <div><label class="block text-xs text-slate-300 mb-1">Portfolio URL</label><input id="p-portfolio" class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-sm" /></div>
+              <div><label class="block text-xs text-slate-300 mb-1">University</label><input id="p-university" class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-sm" /></div>
+              <div><label class="block text-xs text-slate-300 mb-1">Degree & Major</label><input id="p-degree" class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-sm" /></div>
+              <div><label class="block text-xs text-slate-300 mb-1">Graduation Date</label><input id="p-grad_date" placeholder="May 2027" class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-sm" /></div>
+              <div><label class="block text-xs text-slate-300 mb-1">GPA</label><input id="p-gpa" class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-sm" /></div>
+              <div><label class="block text-xs text-slate-300 mb-1">Target Roles</label><input id="p-target_roles" placeholder="Software Engineer, Cybersecurity Intern" class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-sm" /></div>
+              <div><label class="block text-xs text-slate-300 mb-1">US Work Authorized?</label><input id="p-work_authorized" class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-sm" /></div>
+              <div><label class="block text-xs text-slate-300 mb-1">Require Sponsorship?</label><input id="p-require_sponsorship" class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-sm" /></div>
+              <div><label class="block text-xs text-slate-300 mb-1">Willing to Relocate?</label><input id="p-relocate" class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-sm" /></div>
+              <div><label class="block text-xs text-slate-300 mb-1">Gender (EEO)</label><input id="p-gender" class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-sm" /></div>
+              <div><label class="block text-xs text-slate-300 mb-1">Race / Ethnicity (EEO)</label><input id="p-ethnicity" class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-sm" /></div>
+              <div><label class="block text-xs text-slate-300 mb-1">Veteran Status</label><input id="p-veteran_status" class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-sm" /></div>
+              <div><label class="block text-xs text-slate-300 mb-1">Disability Status</label><input id="p-disability_status" class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-sm" /></div>
+            </div>
+
+            <div>
+              <label class="block text-xs text-slate-300 mb-1">Common Screening Answers / Extra Context</label>
+              <textarea id="p-custom_qa" rows="3" placeholder="e.g., Graduating May 2027. Experienced in Python, C++, SQL, and Windows Server..."
+                class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3.5 py-2 text-sm"></textarea>
+            </div>
+
+            <button onclick="saveProfile()" class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 font-semibold text-sm text-white">
+              Save All Settings
+            </button>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- Application Details Modal -->
+  <div id="details-modal" class="hidden fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4">
+    <div class="max-w-2xl w-full rounded-2xl border border-slate-700 bg-slate-900 p-6 space-y-4 max-h-[85vh] overflow-y-auto">
+      <div class="flex items-center justify-between">
+        <h3 id="modal-title" class="font-bold text-base text-white">Application Details</h3>
+        <button onclick="closeDetailsModal()" class="text-slate-400 hover:text-white text-sm">✕</button>
+      </div>
+      <div class="space-y-2">
+        <div class="text-xs font-semibold text-slate-400">Status & Fill Notes</div>
+        <pre id="modal-notes" class="whitespace-pre-wrap rounded-xl bg-slate-950 p-3.5 text-xs text-slate-200 border border-slate-800"></pre>
+      </div>
+      <div class="space-y-2">
+        <div class="text-xs font-semibold text-slate-400">Tailored Cover Letter</div>
+        <pre id="modal-cl" class="whitespace-pre-wrap rounded-xl bg-slate-950 p-3.5 text-xs text-slate-300 border border-slate-800"></pre>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const PROFILE_FIELDS = [
+      "api_key", "model_name", "first_name", "last_name", "email", "phone",
+      "address", "city", "state", "zip_code", "country", "linkedin", "github",
+      "portfolio", "university", "degree", "grad_date", "gpa", "target_roles",
+      "work_authorized", "require_sponsorship", "relocate", "gender", "ethnicity",
+      "veteran_status", "disability_status", "portal_password", "imap_email",
+      "imap_app_password", "imap_host", "custom_qa", "resume_text"
+    ];
+
+    let feedItems = [];
+    let allJobs = [];
+    let selectedFeedIds = new Set();
+    let activeFeedCategory = "All";
+
+    function esc(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function statusBadge(status) {
+      const s = status || "Queued";
+      if (s === "Applied") return `<span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-500/20 text-emerald-300">Applied</span>`;
+      if (s === "Needs Review") return `<span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-500/20 text-amber-300">Needs Review</span>`;
+      if (s === "In Progress") return `<span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-indigo-500/20 text-indigo-300">In Progress</span>`;
+      if (s === "Error") return `<span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-rose-500/20 text-rose-300">Error</span>`;
+      if (s === "Stopped") return `<span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-slate-700 text-slate-300">Stopped</span>`;
+      return `<span class="px-2.5 py-1 rounded-full text-xs font-medium bg-slate-800 text-slate-300">${esc(s)}</span>`;
+    }
+
+    function setRunningUI(isRunning) {
+      const quickBtn = document.getElementById("quick-btn");
+      const stopBtn = document.getElementById("stop-btn");
+      const sideStopBtn = document.getElementById("sidebar-stop-btn");
+      const sidePill = document.getElementById("sidebar-pill");
+
+      if (quickBtn) {
+        quickBtn.disabled = isRunning;
+        quickBtn.textContent = isRunning ? "Agent Running..." : "Launch AI Agent";
+      }
+      if (stopBtn) stopBtn.disabled = !isRunning;
+      if (sideStopBtn) sideStopBtn.disabled = !isRunning;
+
+      if (sidePill) {
+        sidePill.textContent = isRunning ? "Running..." : "Idle";
+        sidePill.className = isRunning
+          ? "px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-indigo-500/20 text-indigo-300"
+          : "px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-slate-800 text-slate-300";
+      }
+    }
+
+    function switchTab(tab) {
+      ["jobs", "quick", "applications", "profile"].forEach(name => {
+        document.getElementById(`view-${name}`).classList.toggle("hidden", name !== tab);
+        const btn = document.getElementById(`nav-${name}`);
+        btn.className = name === tab
+          ? "nav-item w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-medium bg-indigo-600 text-white transition"
+          : "nav-item w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-300 hover:bg-slate-800/70 transition";
+      });
+      if (tab === "applications") loadJobs();
+      if (tab === "jobs") loadFeed();
+    }
+
+    async function loadFeed() {
+      const res = await fetch("/api/feed");
+      feedItems = await res.json();
+      document.getElementById("badge-feed").textContent = feedItems.length;
+      renderFeed();
+    }
+
+    function setFeedCategory(cat) {
+      activeFeedCategory = cat;
+      document.querySelectorAll(".cat-pill").forEach(btn => {
+        const active = btn.textContent.trim() === cat;
+        btn.className = active
+          ? "cat-pill px-3 py-1.5 rounded-lg text-xs font-medium bg-indigo-600 text-white"
+          : "cat-pill px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-800 text-slate-300";
+      });
+      renderFeed();
+    }
+
+    function getFilteredFeed() {
+      const q = (document.getElementById("feed-search").value || "").toLowerCase();
+      return feedItems.filter(item => {
+        const matchesCat = activeFeedCategory === "All" || item.category === activeFeedCategory;
+        const matchesQuery = !q || `${item.company} ${item.title} ${item.location} ${item.category}`.toLowerCase().includes(q);
+        return matchesCat && matchesQuery;
+      });
+    }
+
+    function renderFeed() {
+      const filtered = getFilteredFeed();
+      const list = document.getElementById("feed-list");
+      document.getElementById("selected-feed-count").textContent = selectedFeedIds.size;
+
+      if (!filtered.length) {
+        list.innerHTML = `<div class="rounded-2xl border border-slate-800 bg-slate-900 p-8 text-center text-sm text-slate-400">No matching roles found. Click "+ Add Job to Board" to add one.</div>`;
+        return;
+      }
+
+      list.innerHTML = filtered.map(item => {
+        const checked = selectedFeedIds.has(item.id) ? "checked" : "";
+        const initial = esc((item.company || "C")[0].toUpperCase());
+        return `
+          <div class="rounded-2xl border border-slate-800 bg-slate-900 p-4 flex flex-wrap items-center justify-between gap-4 hover:border-slate-700 transition">
+            <div class="flex items-start gap-3.5 min-w-[260px] flex-1">
+              <input type="checkbox" ${checked} onchange="toggleFeedItem('${item.id}', this.checked)"
+                class="mt-1.5 rounded border-slate-600 bg-slate-950 text-indigo-600" />
+              <div class="h-10 w-10 rounded-xl bg-slate-800 border border-slate-700 flex items-center justify-center font-bold text-indigo-300 shrink-0">
+                ${initial}
+              </div>
+              <div class="space-y-1">
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="font-semibold text-sm text-white">${esc(item.title)}</span>
+                  <span class="px-2 py-0.5 rounded-md text-[11px] bg-indigo-500/15 text-indigo-300 border border-indigo-500/20">${esc(item.category)}</span>
+                  <span class="px-2 py-0.5 rounded-md text-[11px] bg-slate-800 text-slate-300">${esc(item.ats)}</span>
+                </div>
+                <div class="text-xs text-slate-400">
+                  <strong class="text-slate-200">${esc(item.company)}</strong> • ${esc(item.location)} • ${esc(item.job_type)}
+                </div>
+                ${item.description ? `<p class="text-xs text-slate-400 line-clamp-1">${esc(item.description)}</p>` : ""}
+              </div>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <a href="${esc(item.url)}" target="_blank" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs text-slate-200">Open</a>
+              <button onclick="launchFromFeed('${esc(item.url)}', '${esc(item.description)}')"
+                class="px-3.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-xs font-semibold text-white">
+                Apply Now
+              </button>
+              <button onclick="removeFeedItem('${item.id}')" class="px-2 py-1.5 rounded-lg text-slate-500 hover:text-rose-400 text-xs">✕</button>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function toggleFeedItem(id, checked) {
+      if (checked) selectedFeedIds.add(id);
+      else selectedFeedIds.delete(id);
+      document.getElementById("selected-feed-count").textContent = selectedFeedIds.size;
+    }
+
+    function toggleSelectAllFeed(checked) {
+      getFilteredFeed().forEach(item => {
+        if (checked) selectedFeedIds.add(item.id);
+        else selectedFeedIds.delete(item.id);
+      });
+      renderFeed();
+    }
+
+    function toggleAddFeedForm() {
+      document.getElementById("add-feed-drawer").classList.toggle("hidden");
+    }
+
+    async function saveFeedItem() {
+      const url = document.getElementById("f-url").value.trim();
+      if (!url) return alert("Enter a job application URL.");
+      const res = await fetch("/api/feed", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          company: document.getElementById("f-company").value,
+          title: document.getElementById("f-title").value,
+          category: document.getElementById("f-category").value,
+          location: document.getElementById("f-location").value,
+          url,
+          description: document.getElementById("f-desc").value,
+        }),
+      });
+      if (res.ok) {
+        ["f-company", "f-title", "f-location", "f-url", "f-desc"].forEach(id => document.getElementById(id).value = "");
+        toggleAddFeedForm();
+        loadFeed();
+      }
+    }
+
+    async function removeFeedItem(id) {
+      await fetch(`/api/feed/${id}`, { method: "DELETE" });
+      selectedFeedIds.delete(id);
+      loadFeed();
+    }
+
+    function launchFromFeed(url, desc) {
+      document.getElementById("quick-url").value = url;
+      document.getElementById("quick-jd").value = desc || "";
+      switchTab("quick");
+      runQuickApply();
+    }
+
+    async function queueSelectedFeed(runImmediately) {
+      if (!selectedFeedIds.size) return alert("Select at least one job first.");
+      const urls = feedItems.filter(f => selectedFeedIds.has(f.id)).map(f => f.url);
+      const res = await fetch("/api/jobs/batch", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ urls }),
+      });
+      const data = await res.json();
+      selectedFeedIds.clear();
+      renderFeed();
+      await loadJobs();
+      switchTab("applications");
+
+      if (runImmediately && data.jobs) {
+        const queuedIds = data.jobs.filter(j => urls.includes(j.url)).map(j => j.id);
+        setRunningUI(true);
+        try {
+          await fetch("/api/jobs/apply-batch", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ job_ids: queuedIds, review_mode: true }),
+          });
+        } finally {
+          setRunningUI(false);
+          loadJobs();
+        }
+      }
+    }
+
+    async function stopAgentRun() {
+      const res = await fetch("/api/agent/stop", { method: "POST" });
+      const data = await res.json();
+      if (data.stopped) {
+        setRunningUI(false);
+        loadJobs();
+      }
+    }
+
+    async function sendManual2FA() {
+      const code = document.getElementById("manual-2fa-input").value.trim();
+      if (!code) return alert("Enter the verification code first.");
+      const res = await fetch("/api/2fa/manual", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ code }),
+      });
+      if (res.ok) {
+        document.getElementById("manual-2fa-input").value = "";
+        alert("Verification code queued for the running agent.");
+      }
+    }
+
+    async function test2FAConnection() {
+      const out = document.getElementById("twofa-test-result");
+      out.textContent = "Testing IMAP inbox connection...";
+      const res = await fetch("/api/2fa/test", { method: "POST" });
+      const data = await res.json();
+      out.textContent = data.message;
+      out.className = data.ok ? "text-xs text-emerald-400" : "text-xs text-rose-400";
+    }
+
+    async function loadProfile() {
+      const res = await fetch("/api/profile");
+      const data = await res.json();
+      PROFILE_FIELDS.forEach(f => {
+        const el = document.getElementById(`p-${f}`);
+        if (el && data[f] !== undefined) el.value = data[f];
+      });
+      if (data.resume_filename) {
+        const chars = (data.resume_text || "").length;
+        document.getElementById("resume-status").textContent = `Active PDF: ${data.resume_filename} (${chars} chars loaded)`;
+      }
+      const needsSetup = !data.api_key || (!data.resume_filename && !(data.resume_text || "").trim());
+      document.getElementById("setup-banner").classList.toggle("hidden", !needsSetup);
+    }
+
+    async function saveProfile() {
+      const payload = {};
+      PROFILE_FIELDS.forEach(f => {
+        payload[f] = document.getElementById(`p-${f}`).value;
+      });
+      const res = await fetch("/api/profile", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json();
+      if (data.ok) {
+        await loadProfile();
+        alert("Profile & 2FA settings saved!");
+      }
+    }
+
+    async function uploadResume() {
+      const fileInput = document.getElementById("resume-file");
+      if (!fileInput.files.length) return alert("Select a PDF file first.");
+      const formData = new FormData();
+      formData.append("file", fileInput.files[0]);
+      formData.append("api_key", document.getElementById("p-api_key").value || "");
+
+      document.getElementById("resume-status").textContent = "Uploading & reading PDF...";
+      const res = await fetch("/api/resume", { method: "POST", body: formData });
+      const data = await res.json();
+      if (!res.ok) return alert(data.detail || "Upload failed");
+
+      if (data.resume_text) {
+        document.getElementById("p-resume_text").value = data.resume_text;
+      }
+      document.getElementById("resume-status").textContent = `Active PDF: ${data.filename} (${data.char_count} chars loaded)`;
+      loadProfile();
+    }
+
+    async function runQuickApply() {
+      const url = document.getElementById("quick-url").value.trim();
+      if (!url) return alert("Paste a job URL first.");
+      setRunningUI(true);
+
+      try {
+        const res = await fetch("/api/quick-apply", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            url,
+            job_description: document.getElementById("quick-jd").value,
+            review_mode: document.getElementById("quick-review").checked,
+            headless: true,
+            tailor_cover_letter: document.getElementById("quick-tailor").checked,
+          }),
+        });
+        const data = await res.json();
+        if (!res.ok) return alert(data.detail || "Failed to run agent");
+
+        const job = data.job;
+        document.getElementById("quick-result-card").classList.remove("hidden");
+        document.getElementById("quick-res-title").textContent = `${job.company} — ${job.role_title}`;
+        document.getElementById("quick-res-status").textContent = job.status;
+        document.getElementById("quick-res-score").textContent = job.fit_score ? `Fit: ${job.fit_score}/10` : "Scored";
+        document.getElementById("quick-res-summary").textContent = job.match_summary || "Role evaluated against your resume.";
+        document.getElementById("quick-res-notes").textContent = job.notes || "Completed pass.";
+        document.getElementById("quick-res-cl").textContent = job.cover_letter || "No cover letter generated.";
+        loadJobs();
+      } finally {
+        setRunningUI(false);
+      }
+    }
+
+    async function addBatchUrls() {
+      const lines = document.getElementById("batch-urls").value.split("\n");
+      const res = await fetch("/api/jobs/batch", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ urls: lines }),
+      });
+      if (res.ok) {
+        document.getElementById("batch-urls").value = "";
+        loadJobs();
+      }
+    }
+
+    async function loadJobs() {
+      const res = await fetch("/api/jobs");
+      allJobs = await res.json();
+      document.getElementById("badge-apps").textContent = allJobs.length;
+      document.getElementById("stat-review").textContent = allJobs.filter(j => j.status === "Needs Review").length;
+      document.getElementById("stat-applied").textContent = allJobs.filter(j => j.status === "Applied").length;
+
+      const tbody = document.getElementById("jobs-tbody");
+      if (!allJobs.length) {
+        tbody.innerHTML = `<tr><td colspan="5" class="px-4 py-8 text-center text-sm text-slate-400">No applications tracked yet. Select roles from Jobs & Internships or use Paste-a-Link Apply.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = allJobs.map(j => `
+        <tr class="hover:bg-slate-800/40">
+          <td class="px-4 py-3.5">
+            <div class="font-medium text-white">${esc(j.company)} — ${esc(j.role_title)}</div>
+            <a href="${esc(j.url)}" target="_blank" class="text-xs text-indigo-400 hover:underline break-all">${esc(j.url)}</a>
+          </td>
+          <td class="px-4 py-3.5 text-xs text-slate-300">${esc(j.ats || "Web")}</td>
+          <td class="px-4 py-3.5 font-semibold text-indigo-300">${j.fit_score ? j.fit_score + "/10" : "—"}</td>
+          <td class="px-4 py-3.5">${statusBadge(j.status)}</td>
+          <td class="px-4 py-3.5 text-right space-x-1.5 whitespace-nowrap">
+            <button onclick="openDetailsModal('${j.id}')" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs">Details</button>
+            <button onclick="scoreSingle('${j.id}')" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs">Score</button>
+            <button onclick="applySingle('${j.id}', true)" class="px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-xs font-medium">Review Fill</button>
+            <button onclick="applySingle('${j.id}', false)" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-xs font-medium">Auto-Submit</button>
+            <button onclick="deleteSingle('${j.id}')" class="px-2 py-1 rounded-lg text-rose-400 hover:bg-rose-950 text-xs">✕</button>
+          </td>
+        </tr>
+      `).join("");
+    }
+
+    function openDetailsModal(id) {
+      const job = allJobs.find(j => j.id === id);
+      if (!job) return;
+      document.getElementById("modal-title").textContent = `${job.company} — ${job.role_title}`;
+      document.getElementById("modal-notes").textContent = job.notes || job.match_summary || "No notes yet.";
+      document.getElementById("modal-cl").textContent = job.cover_letter || "No cover letter generated yet.";
+      document.getElementById("details-modal").classList.remove("hidden");
+    }
+
+    function closeDetailsModal() {
+      document.getElementById("details-modal").classList.add("hidden");
+    }
+
+    async function scoreSingle(id) {
+      await fetch(`/api/jobs/${id}/score`, { method: "POST" });
+      loadJobs();
+    }
+
+    async function scoreAllQueued() {
+      for (const j of allJobs.filter(x => !x.fit_score)) {
+        await scoreSingle(j.id);
+      }
+    }
+
+    async function applySingle(id, reviewMode) {
+      setRunningUI(true);
+      switchTab("quick");
+      try {
+        const res = await fetch(`/api/jobs/${id}/apply`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ review_mode: reviewMode, headless: true }),
+        });
+        const data = await res.json();
+        if (res.ok && data.job) {
+          document.getElementById("quick-result-card").classList.remove("hidden");
+          document.getElementById("quick-res-title").textContent = `${data.job.company} — ${data.job.role_title}`;
+          document.getElementById("quick-res-status").textContent = data.job.status;
+          document.getElementById("quick-res-notes").textContent = data.job.notes || "";
+          document.getElementById("quick-res-cl").textContent = data.job.cover_letter || "";
+        }
+      } finally {
+        setRunningUI(false);
+        loadJobs();
+      }
+    }
+
+    async function deleteSingle(id) {
+      await fetch(`/api/jobs/${id}`, { method: "DELETE" });
+      loadJobs();
+    }
+
+    function connectLogs() {
+      const consoleBox = document.getElementById("console-box");
+      const evt = new EventSource("/api/logs/stream");
+      evt.onmessage = (e) => {
+        consoleBox.textContent += e.data + "\n";
+        consoleBox.scrollTop = consoleBox.scrollHeight;
+        if (e.data.includes("Agent finished:") || e.data.includes("Agent paused") || e.data.includes("Agent run cancelled")) {
+          setRunningUI(false);
+          loadJobs();
+        }
+      };
+    }
+
+    async function syncState() {
+      const res = await fetch("/api/agent/status");
+      const data = await res.json();
+      setRunningUI(data.running);
+    }
+
+    loadProfile();
+    loadFeed();
+    loadJobs();
+    connectLogs();
+    syncState();
+  </script>
+</body>
+</html>

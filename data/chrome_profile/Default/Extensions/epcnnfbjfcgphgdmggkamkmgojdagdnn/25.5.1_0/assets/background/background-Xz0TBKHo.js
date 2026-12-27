@@ -1,0 +1,2 @@
+import"../modulepreload-polyfill-D7a8ZCJg.js";import"../worker/service-ClXspzPB.js";import"../_sentry-release-injection-file-DgSsEFDu.js";import"../api-DQAOx0Bj.js";(function(){try{var e=typeof window<"u"?window:typeof global<"u"?global:typeof self<"u"?self:{},f=new e.Error().stack;f&&(e._sentryDebugIds=e._sentryDebugIds||{},e._sentryDebugIds[f]="8cfab9b5-39d6-4854-a7f9-eb305ab6aff8",e._sentryDebugIdIdentifier="sentry-dbid-8cfab9b5-39d6-4854-a7f9-eb305ab6aff8")}catch{}})();
+//# sourceMappingURL=background-Xz0TBKHo.js.map

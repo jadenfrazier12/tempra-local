@@ -1,0 +1,6 @@
+2026/12/02-14:31:07.763 4b68 Creating DB C:\tempra-local\data\chrome_profile\Default\IndexedDB\chrome-extension_cnlefmmeadmemmdciolhbnfeacpdfbkd_0.indexeddb.leveldb since it was missing.
+2026/12/02-14:31:07.776 4b68 Reusing MANIFEST C:\tempra-local\data\chrome_profile\Default\IndexedDB\chrome-extension_cnlefmmeadmemmdciolhbnfeacpdfbkd_0.indexeddb.leveldb/MANIFEST-000001
+2026/12/02-14:31:08.379 43ec Level-0 table #5: started
+2026/12/02-14:31:08.386 43ec Level-0 table #5: 2000 bytes OK
+2026/12/02-14:31:08.389 43ec Delete type=0 #3
+2026/12/02-14:31:08.390 13cc Manual compaction at level-0 from '\x00\x01\x00\x00\x00' @ 72057594037927935 : 1 .. '\x00\x02\x00\x00\x00' @ 0 : 0; will stop at (end)
